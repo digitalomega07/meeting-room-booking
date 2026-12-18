@@ -47,6 +47,7 @@ export interface MailResult {
   ok: boolean;
   skipped?: boolean;
   sentTo: string[];
+  attempted?: string[];
   message: string;
 }
 
@@ -336,10 +337,12 @@ export async function sendBookingStatusEmail(
   const prettyDate = formatPrettyDate(booking.booking_date);
   const timeWindow = `${formatHm(booking.start_time)} – ${formatHm(booking.end_time)} IST`;
   const sentTo: string[] = [];
+  const attempted: string[] = [];
   const errors: string[] = [];
 
   // 1) Send requester notification for every status: pending, approved, rejected, cancelled
   if (booking.requester_email) {
+    attempted.push(booking.requester_email);
     const subject = `[${cfg.appName}] ${booking.room_name} · ${meta.label} · ${prettyDate} (${timeWindow})`;
     const noteLine = booking.decision_note ? `\nNote: ${booking.decision_note}` : '';
     const text = `${meta.heading}\n\nRoom: ${booking.room_name}\nTitle: ${booking.title}\nDate: ${prettyDate}\nTime: ${timeWindow}\nStatus: ${booking.status}${noteLine}\n${baseUrl ? `\nDashboard: ${baseUrl}` : ''}`;
@@ -392,6 +395,7 @@ export async function sendBookingStatusEmail(
         actionButtonsHtml,
       });
 
+      attempted.push(...cfg.adminEmails);
       const res = await sendEmailViaResend({
         to: cfg.adminEmails,
         subject: adminSubject,
@@ -439,6 +443,7 @@ export async function sendBookingStatusEmail(
           baseUrl,
         });
 
+        attempted.push(...targetAdmins);
         const res = await sendEmailViaResend({
           to: targetAdmins,
           subject: adminSubject,
@@ -451,14 +456,27 @@ export async function sendBookingStatusEmail(
     }
   }
 
-  if (errors.length > 0 && sentTo.length === 0) {
-    console.error('Resend email error:', errors.join('; '));
-    return { ok: false, sentTo, message: errors.join('; ') };
+  const normalize = (emails: string[]): string[] =>
+    Array.from(new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean)));
+  const uniqueAttempted = normalize(attempted);
+  const uniqueSentTo = normalize(sentTo);
+  const allDelivered = uniqueAttempted.every((email) => uniqueSentTo.includes(email));
+
+  if (uniqueAttempted.length > 0 && uniqueSentTo.length === 0) {
+    console.error('Resend email error:', errors.join('; ') || 'No email was delivered.');
+    return {
+      ok: false,
+      sentTo: uniqueSentTo,
+      attempted: uniqueAttempted,
+      message: errors.join('; ') || 'No email was delivered.',
+    };
   }
+
   return {
-    ok: true,
-    sentTo: Array.from(new Set(sentTo)),
-    message: 'Email sent via Resend.',
+    ok: allDelivered && errors.length === 0,
+    sentTo: uniqueSentTo,
+    attempted: uniqueAttempted,
+    message: allDelivered ? 'Email sent via Resend.' : `Some emails were not delivered: ${errors.join('; ') || 'unknown error'}`,
   };
 }
 

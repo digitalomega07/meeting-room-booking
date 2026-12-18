@@ -47,6 +47,13 @@ interface BookingDbRow {
   created_at: string;
 }
 
+interface AdminDecisionResult {
+  ok: boolean;
+  message: string;
+  booking: PublicBooking | null;
+  email?: { delivered: boolean; sentTo: string[]; message: string };
+}
+
 const BOOKING_SELECT_COLUMNS = `
   id,
   room_id,
@@ -249,7 +256,8 @@ async function lockRoomDate(
   );
 }
 
-async function findActiveOverlap(
+/** Pending requests may overlap; only approved bookings reserve a slot. */
+async function findApprovedOverlap(
   db: Pool | PoolClient,
   roomId: RoomId,
   bookingDate: string,
@@ -271,7 +279,7 @@ async function findActiveOverlap(
     FROM bookings
     WHERE room_id = $1
       AND booking_date = $2::date
-      AND status IN ('approved', 'pending')`;
+      AND status = 'approved'`;
 
   if (excludeId !== null) {
     params.push(excludeId);
@@ -339,7 +347,7 @@ export async function createBooking(
     await client.query('BEGIN');
     await lockRoomDate(client, room.id, date);
 
-    const conflict = await findActiveOverlap(client, room.id, date, start, end, null, true);
+    const conflict = await findApprovedOverlap(client, room.id, date, start, end, null, true);
     if (conflict) {
       await client.query('ROLLBACK');
       return {
@@ -460,7 +468,7 @@ export async function getBookingForApproval(id: number, rawToken: string): Promi
     };
   }
 
-  const conflict = await findActiveOverlap(
+  const conflict = await findApprovedOverlap(
     getPool(),
     row.room_id,
     row.booking_date,
@@ -486,7 +494,7 @@ async function applyAdminDecision(
   adminCtx: AuthUserContext,
   rawToken: string | null,
   fallbackBaseUrl = ''
-): Promise<{ ok: boolean; message: string; booking: PublicBooking | null }> {
+): Promise<AdminDecisionResult> {
   if (!adminCtx.isAdmin) {
     return { ok: false, message: 'Only admins can approve or reject room requests.', booking: null };
   }
@@ -555,7 +563,7 @@ async function applyAdminDecision(
     }
 
     if (decision === 'approve') {
-      const conflict = await findActiveOverlap(
+      const conflict = await findApprovedOverlap(
         client,
         row.room_id,
         row.booking_date,
@@ -584,7 +592,14 @@ async function applyAdminDecision(
            decided_by_email = $4,
            decided_at = $5::timestamp
        WHERE id = $6`,
-      [newStatus, cleanNote || null, adminCtx.userId, adminCtx.email || null, decidedAt, id]
+      [
+        newStatus,
+        cleanNote || null,
+        adminCtx.userId,
+        adminCtx.email?.toLowerCase() || null,
+        decidedAt,
+        id,
+      ]
     );
 
     await client.query('COMMIT');
@@ -594,22 +609,38 @@ async function applyAdminDecision(
       status: newStatus,
       decision_note: cleanNote,
       decided_by_user_id: adminCtx.userId,
-      decided_by_email: adminCtx.email || null,
+      decided_by_email: adminCtx.email?.toLowerCase() || null,
       decided_at: decidedAt,
     };
 
-    await sendBookingStatusEmail(updated, {
+    const mailRes = await sendBookingStatusEmail(updated, {
       fallbackBaseUrl,
       actorEmail: adminCtx.email,
     });
+    const attempted = mailRes.attempted || mailRes.sentTo;
+    const delivered =
+      mailRes.ok && attempted.length > 0 && attempted.every((e) => mailRes.sentTo.includes(e));
+    if (!delivered) {
+      console.error(
+        `Approval email not fully delivered for booking ${id}: ${mailRes.message} (attempted: ${attempted.join(', ') || 'none'}; sent: ${mailRes.sentTo.join(', ') || 'none'})`
+      );
+    }
 
+    const emailNote = delivered
+      ? ' Notification email sent.'
+      : ' Approval saved, but the notification email was not sent.';
     return {
       ok: true,
       message:
-        newStatus === 'approved'
+        (newStatus === 'approved'
           ? 'Nebula booking approved and confirmed on the dashboard!'
-          : 'Nebula booking request has been rejected.',
+          : 'Nebula booking request has been rejected.') + emailNote,
       booking: sanitizePublicRow(updated),
+      email: {
+        delivered,
+        sentTo: mailRes.sentTo,
+        message: mailRes.message,
+      },
     };
   } catch (ex) {
     try {

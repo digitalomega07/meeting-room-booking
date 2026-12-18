@@ -444,7 +444,7 @@ export function RoomGallery({
       </main>
 
       <footer className="footer">
-        {appName} · Choose a room to book · Next.js + TypeScript + Neon + Clerk
+        {appName}
       </footer>
     </>
   );
