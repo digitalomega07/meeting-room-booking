@@ -1,19 +1,30 @@
 {
   "name": "nebula-room-booking",
-  "version": "1.0.0",
-  "description": "Omega Financial Meeting Room Booking Web App (Pixel, Quantum, Nova, Nebula) with Email Approval & Light/Dark UI",
-  "main": "server.js",
+  "version": "2.0.0",
+  "description": "Omega Financial Meeting Room Booking App (Pixel, Quantum, Nova, Nebula) with Next.js, TypeScript, Neon Postgres, and Clerk Auth",
+  "private": true,
   "scripts": {
-    "start": "node server.js",
-    "check": "node --check server.js && node --check src/config.js && node --check src/db.js && node --check src/mailer.js && node --check src/bookingService.js"
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "next lint"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=18.18.0"
   },
   "dependencies": {
-    "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "mysql2": "^3.11.5",
-    "nodemailer": "^6.9.16"
+    "@clerk/nextjs": "^7.15.2",
+    "@neondatabase/serverless": "^0.10.4",
+    "next": "^15.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "resend": "^6.49.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
   }
 }

@@ -1,82 +1,79 @@
-# Omega Financial · Meeting Room Booking (JavaScript / Node.js + MySQL)
+# Omega Financial · Meeting Room Booking (Next.js + TypeScript + Neon + Clerk)
 
-A modern, dual-theme (Light & Dark) meeting room booking web application designed for **Hostinger Web Apps** (GitHub auto-deploy or ZIP upload) with **MySQL** persistence and **Nodemailer** email approvals.
+A modern dual-theme (Light & Dark) meeting room booking application built with **Next.js (App Router)**, **TypeScript**, **Neon PostgreSQL**, and **Clerk Authentication**.
 
 ## Features
 - **4 Rooms**:
   - **Pixel**, **Quantum**, **Nova**: Instant booking with real-time overlap protection.
-  - **Nebula**: Approval-gated booking routed to `sameer.sheikh@omegafinancial.co.in` via email with **Approve** / **Reject** action buttons.
-- **Modern Light & Dark UI + Theme Switcher**: Crisp design system with a header theme toggle persisted in `localStorage`, live IST clock, `Today` / `Tomorrow` / `Week` views, and automatic 30-second live refresh.
-- **Interactive Timeline**: `09:00–19:00 IST` timeline with live current-time marker, solid confirmed blocks, and dashed amber pending Nebula blocks.
-- **Safe Email Approvals**: Links open a 1-click confirmation screen (`/approve`) protected with one-time SHA-256 tokens and MySQL `FOR UPDATE` row locking against email link-scanners and race-condition double-bookings.
+  - **Nebula**: Approval-gated booking requiring review by one of the **2 Admins**.
+- **Role-Based Access via Clerk**:
+  - **2 Admins**: Can book rooms, cancel any booking, and **Approve / Reject** Nebula requests directly inside the dashboard (or via email link `/approve`).
+  - **Standard Users**: Can view live room schedules, book rooms (instant for Pixel/Quantum/Nova, approval-pending for Nebula), and cancel their own bookings.
+- **Neon PostgreSQL Persistence**:
+  - Uses `@neondatabase/serverless` with `SELECT ... FOR UPDATE` row locking to prevent double-bookings and auto-creates the `bookings` table on startup.
+- **Interactive Dashboard**:
+  - Live IST (`Asia/Kolkata`) clock, `Today` / `Tomorrow` / `Week` views, `09:00–00:00 IST` timeline, Light/Dark theme switcher, CSV export, and 30-second auto-refresh.
 
 ---
 
 ## Project Structure
 
 ```text
-nebula-room-booking-node/
-├── server.js               # Express server & API routes
-├── package.json            # Dependencies (express, mysql2, nodemailer, dotenv)
-├── schema.sql              # MySQL table schema (also auto-created on startup)
-├── .env.example            # Environment variables template
-├── src/
-│   ├── config.js           # Room definitions, IST/slot settings, env loader
-│   ├── db.js               # MySQL connection pool & auto-schema setup
-│   ├── mailer.js           # Nodemailer HTML + text email templates
-│   └── bookingService.js   # Validation, overlap locking, booking & approval workflow
-└── public/
-    ├── index.html          # Main dashboard shell
-    ├── approve.html        # Approver confirmation page
-    ├── style.css           # Modern Light & Dark theme design system
-    ├── app.js              # Live AJAX dashboard, timeline, cancel modal, theme toggle
-    └── approve.js          # Approval confirmation logic & theme toggle
+├── schema.sql                             # Neon PostgreSQL schema (also auto-created)
+├── next.config.ts                         # Next.js config (serverExternalPackages)
+├── tsconfig.json                          # TypeScript config
+├── .env.example                           # Environment variable template
+└── src/
+    ├── middleware.ts                      # Clerk auth route protection
+    ├── lib/
+    │   ├── types.ts                       # Shared TypeScript interfaces
+    │   ├── config.ts                      # Room definitions (Pixel, Quantum, Nova, Nebula)
+    │   ├── db.ts                          # Neon Postgres pool & schema setup
+    │   ├── auth.ts                        # Clerk user & 2-admin role resolver
+    │   ├── mailer.ts                      # Resend status emails (pending, approved, rejected, cancelled)
+    │   ├── bookingService.ts              # Validation, overlap locking, booking & approvals
+    │   └── requestUrl.ts                  # Request origin helper
+    ├── components/
+    │   ├── ThemeToggle.tsx                # Light/Dark switcher
+    │   ├── StatusPills.tsx                # Status badges
+    │   ├── RoomCard.tsx                   # Room status + booking form
+    │   ├── DashboardClient.tsx            # Interactive dashboard & Admin Approval Console
+    │   └── ApproveClient.tsx              # Email-link approval screen
+    └── app/
+        ├── globals.css                    # Light & Dark design system
+        ├── layout.tsx                     # ClerkProvider + theme init
+        ├── page.tsx                       # Authenticated dashboard entry
+        ├── approve/page.tsx               # Token approval confirmation page
+        ├── sign-in/[[...sign-in]]/page.tsx
+        ├── sign-up/[[...sign-up]]/page.tsx
+        └── api/
+            ├── health/route.ts            # Neon DB health check
+            ├── dashboard/route.ts         # Dashboard JSON payload
+            ├── bookings/route.ts          # Create booking
+            ├── bookings/[id]/cancel/route.ts
+            ├── admin/approvals/route.ts   # Admin-only inline approve/reject
+            ├── approval/route.ts          # Admin-only token approve/reject
+            └── export/route.ts            # CSV export
 ```
 
 ---
 
-## Deploying to Hostinger **Web App**
+## Local Setup
 
-### 1. Create a MySQL Database in Hostinger hPanel
-1. In **Hostinger hPanel** → **Databases → Management**, create a MySQL database and user.
-2. Save the **Database Name**, **Username**, **Password**, and **MySQL Host** (check if Hostinger provides `localhost` or a specific MySQL hostname/IP if using Remote MySQL).
-3. *(Optional)* Import `schema.sql` in **phpMyAdmin → SQL** — or let the Node.js server auto-create the `bookings` table on startup.
-
-### 2. Deploy via Hostinger **Web Apps**
-1. In Hostinger hPanel → **Websites → Web Apps → + Create site → Web App**.
-2. Choose **Connect GitHub / GitLab** (push this folder to your repository) or **Upload a ZIP file** of `nebula-room-booking-node/` (excluding `node_modules` and `.env`).
-3. Ensure Hostinger detects **Node.js** (`npm install` and `npm start` → `node server.js`).
-
-### 3. Add Environment Variables in Hostinger Web App Settings
-In your Web App's **Environment Variables** section, add:
-- `APP_NAME` = `Omega Financial`
-- `APP_BASE_URL` = `https://rooms.omegafinancial.co.in` *(your live domain, no trailing slash)*
-- `DB_HOST` = *(your Hostinger MySQL host, e.g. `localhost` or the MySQL IP/host from hPanel)*
-- `DB_PORT` = `3306`
-- `DB_NAME` = *(your database name)*
-- `DB_USER` = *(your database username)*
-- `DB_PASS` = *(your database password)*
-- `APPROVER_EMAIL` = `sameer.sheikh@omegafinancial.co.in`
-- `APPROVER_PIN` = *(leave empty for 1-click confirmation, or set a PIN)*
-- `SMTP_HOST` = `smtp.office365.com` *(or `smtp.gmail.com` / `smtp.hostinger.com`)*
-- `SMTP_PORT` = `587` *(use `465` with `SMTP_SECURE=true` for SSL)*
-- `SMTP_SECURE` = `false`
-- `SMTP_USER` = `bookings@omegafinancial.co.in`
-- `SMTP_PASS` = *(your SMTP password / App Password)*
-- `SMTP_FROM_EMAIL` = `bookings@omegafinancial.co.in`
-- `SMTP_FROM_NAME` = `Omega Financial Room Booking`
-
-### 4. Verify Live
-- Visit `https://<your-domain>/api/health` — it should return `{"ok":true,"db":"connected",...}`.
-- Open `https://<your-domain>/` to test the Light/Dark theme switch, instant bookings for **Pixel / Quantum / Nova**, and **Nebula** approval emails to `sameer.sheikh@omegafinancial.co.in`.
-
----
-
-## Running Locally
-```bash
-cp .env.example .env
-# Fill in DB_* and SMTP_* in .env
-npm install
-npm start
-```
-Then open `http://localhost:3000`.
+1. **Copy environment variables**:
+   ```bash
+   cp .env.example .env.local
+   ```
+2. **Configure Neon**:
+   - Create a project in [Neon](https://neon.tech) and paste the connection string into `DATABASE_URL` in `.env.local`.
+   - *(Optional)* Run `schema.sql` in Neon SQL Editor, or let `ensureSchema()` create the `bookings` table automatically on first request.
+3. **Configure Clerk**:
+   - Create an application in [Clerk](https://clerk.com) and set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in `.env.local`.
+4. **Configure the 2 Admins**:
+   - Set `ADMIN_EMAILS=admin1@example.com,admin2@example.com` in `.env.local` **or** set `{ "role": "admin" }` in those 2 users' `publicMetadata` in the Clerk Dashboard.
+5. **Install & Run**:
+   ```bash
+   npm install
+   npm run dev
+   ```
+   Open `http://localhost:3000`.
