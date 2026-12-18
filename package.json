@@ -1,0 +1,19 @@
+{
+  "name": "nebula-room-booking",
+  "version": "1.0.0",
+  "description": "Omega Financial Meeting Room Booking Web App (Pixel, Quantum, Nova, Nebula) with Email Approval & Light/Dark UI",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check src/config.js && node --check src/db.js && node --check src/mailer.js && node --check src/bookingService.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5",
+    "nodemailer": "^6.9.16"
+  }
+}
