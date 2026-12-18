@@ -1,0 +1,30 @@
+{
+  "name": "nebula-room-booking",
+  "version": "2.0.0",
+  "description": "Omega Financial Meeting Room Booking App (Pixel, Quantum, Nova, Nebula) with Next.js, TypeScript, Neon Postgres, and Clerk Auth",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "next lint"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.15.2",
+    "@neondatabase/serverless": "^0.10.4",
+    "next": "^15.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "resend": "^6.49.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}
