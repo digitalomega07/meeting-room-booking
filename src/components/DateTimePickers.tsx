@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { BookingStatus } from '@/lib/types';
 
 function parseIsoDate(iso: string): { year: number; month: number; day: number } {
   const [y, m, d] = iso.split('-').map(Number);
@@ -331,6 +332,127 @@ export function OmegaTimePicker({
                 >
                   {text}
                   {bookedBy ? <small>Booked</small> : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const BOOKING_STATUS_OPTIONS: Array<{
+  value: BookingStatus;
+  label: string;
+  dotColor: string;
+}> = [
+  { value: 'pending', label: 'Pending', dotColor: '#d97706' },
+  { value: 'approved', label: 'Approved', dotColor: '#22a958' },
+  { value: 'rejected', label: 'Rejected', dotColor: '#dc2626' },
+  { value: 'cancelled', label: 'Cancelled', dotColor: '#64748b' },
+];
+
+interface OmegaStatusPickerProps {
+  value: BookingStatus;
+  onChange: (nextStatus: BookingStatus) => void;
+}
+
+export function OmegaStatusPicker({ value, onChange }: OmegaStatusPickerProps) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleOutside(ev: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(ev.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function handleEsc(ev: KeyboardEvent) {
+      if (ev.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
+
+  const current =
+    BOOKING_STATUS_OPTIONS.find((opt) => opt.value === value) ||
+    BOOKING_STATUS_OPTIONS[1];
+
+  return (
+    <div className="picker-wrap status-picker-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className={`picker-trigger status-trigger ${open ? 'open' : ''}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label="Test email booking status"
+      >
+        <span className="status-option-label">
+          <span
+            className="status-dot"
+            style={{ backgroundColor: current.dotColor }}
+            aria-hidden="true"
+          />
+          <span>{current.label}</span>
+        </span>
+        <svg
+          className="picker-icon"
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {open ? (
+        <div
+          className="picker-popover status-popover"
+          role="listbox"
+          aria-label="Select booking status"
+        >
+          <div className="time-popover-head">Email Status</div>
+          <div className="status-options-list">
+            {BOOKING_STATUS_OPTIONS.map((opt) => {
+              const selected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={`status-option-btn ${selected ? 'selected' : ''}`}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="status-option-label">
+                    <span
+                      className="status-dot"
+                      style={{ backgroundColor: opt.dotColor }}
+                      aria-hidden="true"
+                    />
+                    <span>{opt.label}</span>
+                  </span>
+                  {selected ? (
+                    <span className="status-check" aria-hidden="true">
+                      ✓
+                    </span>
+                  ) : null}
                 </button>
               );
             })}

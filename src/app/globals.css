@@ -1,5 +1,8 @@
 /* Omega Financial · Minimal Aesthetic Design System (Light + Dark) */
 :root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Raleway', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
   --bg-app: #f7f9f8;
   --bg-surface: #ffffff;
   --bg-elevated: #f3f6f4;
@@ -153,7 +156,7 @@ h1, h2, h3, h4 {
 }
 
 .brand-logo-header .brand-logo-img {
-  height: 36px;
+  height: 44px;
 }
 
 .brand-logo-auth .brand-logo-img {
@@ -1369,6 +1372,350 @@ table.data-table tr:last-child td { border-bottom: none; }
   font-size: 13.5px;
 }
 
+/* Interactive 3D Room Photo Viewer */
+.gallery-card {
+  cursor: pointer;
+}
+
+.gallery-status {
+  z-index: 4;
+  pointer-events: none;
+}
+
+.room-photo-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-elevated);
+}
+
+.room-photo-box > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.booking-preview-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--bg-elevated);
+}
+
+.room-photo-badge-group {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.room-photo-top-actions {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.photo-3d-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(15, 20, 18, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font: 600 11px/1 var(--font-sans);
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.photo-3d-btn.icon-only {
+  width: 26px;
+  padding: 0;
+  justify-content: center;
+}
+
+.photo-3d-btn.primary {
+  background: rgba(0, 137, 19, 0.88);
+  border-color: rgba(134, 239, 172, 0.45);
+}
+
+.photo-3d-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(15, 20, 18, 0.9);
+}
+
+.photo-3d-btn.primary:hover {
+  background: #008913;
+}
+
+.room-3d-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  outline: none;
+  overflow: hidden;
+}
+
+.room-3d-stage.compact .room-3d-hud {
+  bottom: 8px;
+  right: 8px;
+}
+
+.room-3d-stage.compact .room-3d-actions {
+  padding: 2px;
+  gap: 2px;
+}
+
+.room-3d-stage.compact .room-3d-pill {
+  padding: 4px 7px;
+  font-size: 10.5px;
+}
+
+.room-3d-stage:active {
+  cursor: grabbing;
+}
+
+.room-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.room-3d-unavailable {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+}
+
+.room-3d-hud {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.room-3d-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(15, 20, 18, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.room-3d-pill {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  font: 600 11px/1 var(--font-sans);
+  padding: 5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.room-3d-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.room-3d-pill.active {
+  background: #008913;
+  color: #ffffff;
+}
+
+.room-3d-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 30px);
+  grid-template-rows: repeat(3, 30px);
+  gap: 3px;
+  padding: 5px;
+  border-radius: 14px;
+  background: rgba(15, 20, 18, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.dpad-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.12s ease;
+}
+
+.dpad-btn:hover {
+  background: rgba(0, 137, 19, 0.85);
+}
+
+.dpad-btn.center {
+  font-size: 14px;
+}
+
+.room-3d-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 6;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(15, 20, 18, 0.64);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.9);
+  font: 500 11.5px/1.2 var(--font-sans);
+  pointer-events: none;
+}
+
+.modal-3d-card {
+  max-width: 980px;
+  padding: 18px 20px;
+  border-radius: 18px;
+}
+
+.modal-3d-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.modal-3d-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modal-3d-rooms {
+  flex-wrap: wrap;
+}
+
+.modal-3d-rooms button.active {
+  background: var(--brand-emerald);
+  color: #ffffff;
+}
+
+/* Custom Booking Status Popover Picker */
+.status-picker-wrap {
+  width: auto;
+}
+
+.status-trigger {
+  min-width: 124px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 8px;
+}
+
+.status-popover {
+  width: 176px;
+  padding: 10px;
+}
+
+.status-options-list {
+  display: grid;
+  gap: 4px;
+}
+
+.status-option-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.status-option-btn:hover {
+  background: var(--bg-hover);
+}
+
+.status-option-btn.selected {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+  color: var(--green-text);
+}
+
+.status-option-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.status-check {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-emerald);
+}
+
+.modal-3d-stage-wrap {
+  width: 100%;
+  height: min(68vh, 560px);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
 @media (max-width: 960px) {
   .rooms-grid { grid-template-columns: 1fr; }
   .kpi-strip  { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1386,4 +1733,6 @@ table.data-table tr:last-child td { border-bottom: none; }
   .gallery-title { font-size: 24px; }
   .date-popover, .time-popover { width: 100%; min-width: 250px; max-width: calc(100vw - 48px); }
   .picker-popover.align-right { left: 0; right: auto; }
+  .room-3d-hint { display: none; }
+  .modal-3d-stage-wrap { height: 56vh; }
 }

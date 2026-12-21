@@ -183,7 +183,7 @@ export async function decideUserApproval(
     });
     const emailSuffix = mailRes.ok
       ? ' Email notification sent.'
-      : ' (Email notification could not be delivered.)';
+      : ` Email notification failed: ${mailRes.message}`;
 
     return {
       ok: true,

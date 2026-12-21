@@ -16,7 +16,9 @@ import {
   nextEndForStart,
   slotIsBooked,
 } from '@/lib/slots';
+import { ROOMS } from '@/lib/config';
 import { OmegaDatePicker, OmegaTimePicker } from './DateTimePickers';
+import { RoomPhotoBox } from './RoomPhotoBox';
 import { RoomStatusPill } from './StatusPills';
 
 interface RoomCardProps {
@@ -124,12 +126,7 @@ export function RoomCard({
   return (
     <article className={`room-card accent-${room.accent}`}>
       <div className="room-card-media">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={room.imageUrl}
-          alt={`${room.name} meeting room`}
-          loading="lazy"
-        />
+        <RoomPhotoBox room={room} allRooms={ROOMS} loading="lazy" />
       </div>
 
       <div className="room-header">

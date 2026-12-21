@@ -317,6 +317,34 @@ async function sendEmailViaResend(params: {
   }
 }
 
+async function sendEmailToRecipients(params: {
+  recipients: string[];
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<{ sentTo: string[]; errors: string[] }> {
+  const unique = Array.from(
+    new Set(params.recipients.map((e) => e.trim()).filter(Boolean))
+  );
+  const sentTo: string[] = [];
+  const errors: string[] = [];
+
+  await Promise.all(
+    unique.map(async (recipient) => {
+      const res = await sendEmailViaResend({
+        to: [recipient],
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      });
+      if (res.ok) sentTo.push(recipient);
+      else if (res.error) errors.push(`${recipient}: ${res.error}`);
+    })
+  );
+
+  return { sentTo, errors };
+}
+
 export async function sendBookingStatusEmail(
   booking: MailBookingPayload,
   options: SendStatusEmailOptions = {}
@@ -392,14 +420,14 @@ export async function sendBookingStatusEmail(
         actionButtonsHtml,
       });
 
-      const res = await sendEmailViaResend({
-        to: cfg.adminEmails,
+      const res = await sendEmailToRecipients({
+        recipients: cfg.adminEmails,
         subject: adminSubject,
         html: adminHtml,
         text: adminText,
       });
-      if (res.ok) sentTo.push(...cfg.adminEmails);
-      else if (res.error) errors.push(res.error);
+      sentTo.push(...res.sentTo);
+      errors.push(...res.errors);
     } else {
       // Avoid duplicate email when an admin already received the requester copy or performed the decision themselves
       const requesterLower = booking.requester_email.toLowerCase();
@@ -439,14 +467,14 @@ export async function sendBookingStatusEmail(
           baseUrl,
         });
 
-        const res = await sendEmailViaResend({
-          to: targetAdmins,
+        const res = await sendEmailToRecipients({
+          recipients: targetAdmins,
           subject: adminSubject,
           html: adminHtml,
           text: adminText,
         });
-        if (res.ok) sentTo.push(...targetAdmins);
-        else if (res.error) errors.push(res.error);
+        sentTo.push(...res.sentTo);
+        errors.push(...res.errors);
       }
     }
   }
@@ -454,6 +482,9 @@ export async function sendBookingStatusEmail(
   if (errors.length > 0 && sentTo.length === 0) {
     console.error('Resend email error:', errors.join('; '));
     return { ok: false, sentTo, message: errors.join('; ') };
+  }
+  if (errors.length > 0) {
+    console.warn('Partial Resend email errors:', errors.join('; '));
   }
   return {
     ok: true,
@@ -527,14 +558,14 @@ export async function sendNewUserRegistrationEmails(params: {
         : undefined,
     });
 
-    const adminRes = await sendEmailViaResend({
-      to: cfg.adminEmails,
+    const adminRes = await sendEmailToRecipients({
+      recipients: cfg.adminEmails,
       subject: `[${cfg.appName}] New User Approval Needed · ${params.fullName}`,
       html: adminHtml,
       text: `New User Account Approval Needed\n\nUser: ${params.fullName}\nEmail: ${params.email}\nStatus: Pending Admin Approval\n${baseUrl ? `\nReview in Admin Console: ${baseUrl}` : ''}`,
     });
-    if (adminRes.ok) sentTo.push(...cfg.adminEmails);
-    else if (adminRes.error) errors.push(adminRes.error);
+    sentTo.push(...adminRes.sentTo);
+    errors.push(...adminRes.errors);
   }
 
   if (errors.length > 0 && sentTo.length === 0) {
@@ -638,14 +669,14 @@ export async function sendUserApprovalEmail(params: {
       rowsHtml,
       baseUrl,
     });
-    const adminRes = await sendEmailViaResend({
-      to: otherAdmins,
+    const adminRes = await sendEmailToRecipients({
+      recipients: otherAdmins,
       subject: `[${cfg.appName}] ${statusLabel} · ${params.fullName}`,
       html: adminHtml,
       text: `${statusLabel}: ${params.fullName} (${params.email}) reviewed by ${params.approvedByEmail}.${noteLine}`,
     });
-    if (adminRes.ok) sentTo.push(...otherAdmins);
-    else if (adminRes.error) errors.push(adminRes.error);
+    sentTo.push(...adminRes.sentTo);
+    errors.push(...adminRes.errors);
   }
 
   if (errors.length > 0 && sentTo.length === 0) {

@@ -598,17 +598,22 @@ async function applyAdminDecision(
       decided_at: decidedAt,
     };
 
-    await sendBookingStatusEmail(updated, {
+    const mailRes = await sendBookingStatusEmail(updated, {
       fallbackBaseUrl,
       actorEmail: adminCtx.email,
     });
 
+    const baseMsg =
+      newStatus === 'approved'
+        ? 'Nebula booking approved and confirmed on the dashboard!'
+        : 'Nebula booking request has been rejected.';
+    const mailNote = mailRes.ok
+      ? ' Confirmation email sent.'
+      : ` Notification email failed: ${mailRes.message}`;
+
     return {
       ok: true,
-      message:
-        newStatus === 'approved'
-          ? 'Nebula booking approved and confirmed on the dashboard!'
-          : 'Nebula booking request has been rejected.',
+      message: `${baseMsg}${mailNote}`,
       booking: sanitizePublicRow(updated),
     };
   } catch (ex) {
@@ -685,14 +690,18 @@ export async function cancelBooking(
     [getIstNowParts().datetimeStr, id]
   );
 
-  await sendBookingStatusEmail(
+  const mailRes = await sendBookingStatusEmail(
     { ...row, status: 'cancelled' },
     { fallbackBaseUrl, actorEmail: userCtx.email }
   );
 
+  const mailNote = mailRes.ok
+    ? ' Cancellation email sent.'
+    : ` Cancellation email failed: ${mailRes.message}`;
+
   return {
     ok: true,
-    message: `Cancelled "${row.title}" (${row.booking_date} ${formatHm(row.start_time)}–${formatHm(row.end_time)}).`,
+    message: `Cancelled "${row.title}" (${row.booking_date} ${formatHm(row.start_time)}–${formatHm(row.end_time)}).${mailNote}`,
   };
 }
 

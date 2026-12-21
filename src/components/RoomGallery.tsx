@@ -23,6 +23,7 @@ import {
 } from '@/lib/slots';
 import { BrandMark } from './BrandMark';
 import { OmegaDatePicker, OmegaTimePicker } from './DateTimePickers';
+import { RoomPhotoBox } from './RoomPhotoBox';
 import { RequestStatusPill, RoomStatusPill } from './StatusPills';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -221,21 +222,28 @@ export function RoomGallery({
             };
             const isSelected = selectedId === room.id;
             return (
-              <button
+              <div
                 key={room.id}
-                type="button"
+                role="button"
+                tabIndex={0}
                 className={`gallery-card accent-${room.accent} ${
                   isSelected ? 'selected' : ''
                 }`}
                 onClick={() => selectRoom(room.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectRoom(room.id);
+                  }
+                }}
                 aria-pressed={isSelected}
               >
                 <div className="gallery-image-wrap">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    className="gallery-image"
-                    src={room.imageUrl}
-                    alt={`${room.name} meeting room`}
+                  <RoomPhotoBox
+                    room={room}
+                    allRooms={rooms}
+                    imgClassName="gallery-image"
+                    loading="eager"
                   />
                   <span className="gallery-status">
                     <RoomStatusPill state={status.state} />
@@ -254,7 +262,7 @@ export function RoomGallery({
                     <span aria-hidden="true">→</span>
                   </span>
                 </div>
-              </button>
+              </div>
             );
           })}
         </section>
@@ -279,11 +287,13 @@ export function RoomGallery({
 
             <div className="booking-layout">
               <div className="booking-preview">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={selectedRoom.imageUrl}
-                  alt={`${selectedRoom.name} meeting room`}
-                />
+                <div className="booking-preview-media">
+                  <RoomPhotoBox
+                    room={selectedRoom}
+                    allRooms={rooms}
+                    loading="eager"
+                  />
+                </div>
                 <div className="booking-preview-info">
                   <RoomStatusPill state={selectedStatus.state} />
                   <div className="gallery-tagline">{selectedRoom.tagline}</div>
@@ -443,8 +453,12 @@ export function RoomGallery({
         )}
       </main>
 
-      <footer className="footer">
-        {appName} · Choose a room to book · Next.js + TypeScript + Neon + Clerk
+      <footer className="footer" suppressHydrationWarning>
+        © {new Date().getFullYear()}{' '}
+        <a href="https://omegafinancial.co.in/" target="_blank" rel="noreferrer">
+          {appName || 'Omega Financial'}
+        </a>
+        . All rights reserved.
       </footer>
     </>
   );

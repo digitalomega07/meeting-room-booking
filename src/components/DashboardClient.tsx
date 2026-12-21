@@ -10,6 +10,7 @@ import type {
   PublicBooking,
 } from '@/lib/types';
 import { BrandMark } from './BrandMark';
+import { OmegaStatusPicker } from './DateTimePickers';
 import { ThemeToggle } from './ThemeToggle';
 import { RoomCard } from './RoomCard';
 import { RequestStatusPill } from './StatusPills';
@@ -576,21 +577,10 @@ export function DashboardClient({
                   onChange={(e) => setTestEmailTo(e.target.value)}
                   placeholder="Email for mobile test"
                 />
-                <select
-                  className="admin-note-input"
-                  style={{ minWidth: 110 }}
+                <OmegaStatusPicker
                   value={testEmailStatus}
-                  onChange={(e) =>
-                    setTestEmailStatus(
-                      e.target.value as 'pending' | 'approved' | 'rejected' | 'cancelled'
-                    )
-                  }
-                >
-                  <option value="pending">pending</option>
-                  <option value="approved">approved</option>
-                  <option value="rejected">rejected</option>
-                  <option value="cancelled">cancelled</option>
-                </select>
+                  onChange={setTestEmailStatus}
+                />
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
@@ -884,11 +874,12 @@ export function DashboardClient({
         </section>
       </main>
 
-      <footer className="footer">
+      <footer className="footer" suppressHydrationWarning>
+        © {new Date().getFullYear()}{' '}
         <a href="https://omegafinancial.co.in/" target="_blank" rel="noreferrer">
           {data?.appName || 'Omega Financial'}
-        </a>{' '}
-        · Meeting Room Booking · Asia/Kolkata (IST)
+        </a>
+        . All rights reserved.
       </footer>
 
       {/* Cancel Confirmation Modal */}
