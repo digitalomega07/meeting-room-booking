@@ -12,10 +12,11 @@ export async function getAuthContext(): Promise<AuthUserContext | null> {
 
   const cfg = getConfig();
   const emails = user.emailAddresses.map((e) => e.emailAddress.trim().toLowerCase());
-  const primaryEmail =
+  const primaryEmail = (
     user.primaryEmailAddress?.emailAddress?.trim() ||
     user.emailAddresses[0]?.emailAddress?.trim() ||
-    '';
+    ''
+  ).toLowerCase();
 
   const fullName =
     [user.firstName, user.lastName].filter(Boolean).join(' ').trim() ||

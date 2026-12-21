@@ -63,9 +63,9 @@ export function nextEndForStart(
     : options[options.length - 1] || currentEnd;
 }
 
-/** Approved and pending bookings are the ones that hold a slot. */
-export function isActiveBooking(booking: PublicBooking): boolean {
-  return booking.status === 'approved' || booking.status === 'pending';
+/** Only approved bookings hold a slot; pending requests can overlap. */
+export function isConfirmedBooking(booking: PublicBooking): boolean {
+  return booking.status === 'approved';
 }
 
 export function bookingOverlaps(
@@ -93,7 +93,7 @@ export function findBookingConflict(
       (b) =>
         b.room_id === roomId &&
         b.booking_date === bookingDate &&
-        isActiveBooking(b) &&
+        isConfirmedBooking(b) &&
         bookingOverlaps(b, startTime, endTime)
     ) || null
   );
@@ -113,7 +113,7 @@ export function slotIsBooked(
   return (
     bookings.find(
       (b) =>
-        isActiveBooking(b) &&
+        isConfirmedBooking(b) &&
         toMinuteOfDay(b.start_time) <= minutes &&
         toEndMinuteOfDay(b.end_time) > minutes
     ) || null
